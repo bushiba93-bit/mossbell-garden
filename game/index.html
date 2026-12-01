@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mossbell Garden</title>
+<style>
+  :root { --cream: #f6f1e3; --leaf: #4c9a3f; --soil: #8a6242; --ink: #3a2f23; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #e9e2c8; color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+  #app { max-width: 1120px; margin: 0 auto; padding: 10px 14px; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #topbar { display: flex; align-items: center; gap: 18px; background: var(--cream);
+    border: 2px solid #d8cba6; border-radius: 12px; padding: 8px 16px; }
+  #topbar h1 { margin: 0; font-size: 21px; color: var(--leaf); letter-spacing: 0.5px; white-space: nowrap; }
+  #calendar { display: flex; align-items: center; gap: 10px; font-weight: bold; }
+  #season-name { background: #8fce6e; border-radius: 999px; padding: 3px 12px; font-size: 14px; }
+  #day-dots { display: flex; gap: 4px; }
+  #day-dots .dot { width: 11px; height: 11px; border-radius: 50%; background: #d8cba6; display: inline-block; }
+  #day-dots .dot.past { background: var(--leaf); }
+  #day-dots .dot.today { background: #f2c14e; box-shadow: 0 0 0 2px #b98a1d; }
+  #coins { font-size: 19px; font-weight: bold; margin-left: auto; white-space: nowrap; }
+  #best, #level, #weather, #day-label { font-size: 13px; color: #6b5b43; white-space: nowrap; }
+  #middle { display: flex; gap: 14px; margin-top: 10px; align-items: flex-start; }
+  #game { display: block; width: 720px; height: 500px; border-radius: 14px;
+    box-shadow: 0 4px 14px rgba(60, 40, 10, 0.25); touch-action: none; cursor: pointer; }
+  #sidebar { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: var(--cream); border: 2px solid #d8cba6; border-radius: 12px; padding: 10px 12px; }
+  .panel h2 { margin: 0 0 6px; font-size: 15px; color: var(--leaf); }
+  .inv-row { display: flex; justify-content: space-between; font-size: 14px; padding: 2px 0; }
+  #log { font-size: 13px; line-height: 1.45; min-height: 66px; }
+  #log div { padding: 1px 0; }
+  #toolbar { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap;
+    background: var(--cream); border: 2px solid #d8cba6; border-radius: 12px; padding: 8px 10px; }
+  button { font-family: inherit; font-size: 14px; border: 2px solid #c9b98d; background: #fffdf4;
+    color: var(--ink); border-radius: 9px; padding: 7px 10px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #fff3c4; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  #tools { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tool-btn.active { background: #bfe3a8; border-color: var(--leaf); font-weight: bold; }
+  #tool-name { font-size: 13px; color: #6b5b43; min-width: 150px; }
+  .action-btn { font-weight: bold; }
+  #sleep-btn { background: #2f4a6b; color: #fff; border-color: #22374f; }
+  .overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(40, 30, 10, 0.55); z-index: 10; }
+  .overlay.open { display: flex; }
+  .card { background: var(--cream); border-radius: 16px; padding: 26px 30px; max-width: 560px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); }
+  .card h1 { margin-top: 0; color: var(--leaf); }
+  .card p { line-height: 1.55; }
+  .card .keys { font-size: 13px; color: #6b5b43; }
+  #shop-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+  .shop-row { display: flex; gap: 10px; align-items: center; justify-content: space-between;
+    background: #fffdf4; border: 1px solid #d8cba6; border-radius: 9px; padding: 8px 10px; font-size: 14px; }
+  #can-level { font-size: 13px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <h1>🌱 Mossbell Garden</h1>
+    <div id="calendar">
+      <span id="season-name">Spring</span>
+      <span id="day-dots"></span>
+      <span id="day-label">Day 1 · Year 1</span>
+      <span id="weather">☀️ Clear</span>
+    </div>
+    <span id="coins">🪙 30</span>
+    <span id="best">Best 0</span>
+    <span id="level">Garden Lv 1</span>
+  </header>
+
+  <div id="middle">
+    <canvas id="game" aria-label="Mossbell Garden: garden beds with crops"></canvas>
+    <aside id="sidebar">
+      <section class="panel">
+        <h2>🎒 Seed Pouch</h2>
+        <div id="seeds"></div>
+      </section>
+      <section class="panel">
+        <h2>🧺 Harvest Basket</h2>
+        <div id="harvest"></div>
+        <button id="sell-btn" class="action-btn">💰 Sell all</button>
+      </section>
+      <section class="panel">
+        <h2>🌿 Garden Notes</h2>
+        <div id="log"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer id="toolbar">
+    <div id="tools"></div>
+    <span id="tool-name"></span>
+    <span id="can-level">🚿 Can 12/12</span>
+    <button id="refill-btn" class="action-btn">⛲ Refill Can (R)</button>
+    <button id="shop-btn" class="action-btn">🛒 Seed Shop (B)</button>
+    <button id="sleep-btn" class="action-btn">🌙 Sleep — Next Day (N)</button>
+    <button id="mute-btn">🔊 Sound</button>
+  </footer>
+</div>
+
+<div id="shop" class="overlay">
+  <div class="card">
+    <h1>🛒 Seed Shop</h1>
+    <p>Every crop loves one season — plant it then for a double harvest. Water keeps soil wet
+       between days; rain waters every bed for free.</p>
+    <div id="shop-list"></div>
+    <button id="shop-close">Close (B)</button>
+  </div>
+</div>
+
+<div id="title-screen" class="overlay">
+  <div class="card">
+    <h1>🌱 Mossbell Garden</h1>
+    <p>A tiny garden that lives by the seasons. Plant seeds, keep the soil wet with your
+       watering can, and harvest before the year ends. Carrots are quick, pumpkins are slow
+       and rich, and every crop pays double in its favourite season.</p>
+    <p class="keys">Click a bed to use the tool in hand · Keys 1–8 pick tools · N sleeps to the
+       next day · R refills the can at the well · S sells the basket · B opens the shop</p>
+    <button id="start-btn" class="action-btn">🌻 Start Gardening</button>
+  </div>
+</div>
+
+<div id="year-screen" class="overlay">
+  <div class="card">
+    <h1>🍂 The Year Turns</h1>
+    <p id="year-summary"></p>
+    <button id="year-btn" class="action-btn">🌱 Begin Year 2</button>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
